@@ -263,13 +263,18 @@ public class NarutoSenki extends Cocos2dxActivity {
 
         public static void wsSend(final String message) {
                 WebSocket webSocket = sWebSocket;
-                if (webSocket == null || !sIsConnected) {
-                        return;
-                }
+		if (webSocket == null || !sIsConnected) {
+			// no online socket: in-match sync goes over the local link (LAN/Bluetooth)
+			linkSend(message);
+			return;
+		}
                 webSocket.send(message != null ? message : "");
         }
 
-        public static void wsDisconnect() {
+	public static void wsDisconnect() {
+		if (sWebSocket == null) {
+			linkStop();
+		}
                 synchronized (WS_LOCK) {
                         WebSocket webSocket = sWebSocket;
                         sWebSocket = null;
@@ -280,8 +285,8 @@ public class NarutoSenki extends Cocos2dxActivity {
                 }
         }
 
-        public static boolean wsIsConnected() {
-                return sIsConnected;
+	public static boolean wsIsConnected() {
+		return sIsConnected || TcpLink.hasPeer() || BluetoothLink.isConnected();
         }
 
         private static void dispatchWebSocketEvent(final String eventName, final String payload) {
@@ -342,11 +347,31 @@ public class NarutoSenki extends Cocos2dxActivity {
         }
 
         /** Mulai scan room LAN (event "lan_rooms"). */
-        public static boolean lanScan() {
+	private static android.net.wifi.WifiManager.MulticastLock sMulticastLock = null;
+
+	/** Many phones drop UDP broadcasts unless this lock is held. */
+	private static synchronized void setMulticastLock(boolean on) {
+		NarutoSenki activity = sInstance;
+		if (on && sMulticastLock == null && activity != null) {
+			android.net.wifi.WifiManager wifi = (android.net.wifi.WifiManager)
+					activity.getApplicationContext().getSystemService(Context.WIFI_SERVICE);
+			if (wifi != null) {
+				sMulticastLock = wifi.createMulticastLock("ns-lan");
+				sMulticastLock.acquire();
+			}
+		} else if (!on && sMulticastLock != null) {
+			sMulticastLock.release();
+			sMulticastLock = null;
+		}
+	}
+
+	public static boolean lanScan() {
+		setMulticastLock(true);
                 return LanDiscovery.startScan();
         }
 
-        public static void lanScanStop() {
+	public static void lanScanStop() {
+		setMulticastLock(false);
                 LanDiscovery.stopScan();
         }
 

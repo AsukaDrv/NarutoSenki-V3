@@ -100,7 +100,7 @@ public:
                 {
                         _gl->_isMapViewDragging = false;
                         // Tahan sebentar seperti ML, baru kamera meluncur balik.
-                        _gl->_mapViewReturnDelay = 1.0f;
+                        _gl->_mapViewReturnDelay = 2.0f;
                 }
         }
 
@@ -359,11 +359,18 @@ void BattleRuntimeSystem::updateViewPoint(GameLayer *layer) const
 
         // ML-style look-around: offset dari drag peta (diabaikan saat cut-in
         // ougis supaya kamera tetap fokus ke animasi ultimate).
-        if (!layer->ougisChar)
-                playerPoint = playerPoint + layer->_mapViewOffset;
+	if (!layer->ougisChar)
+	{
+		// keep the look-around offset inside the map, so dragging back responds immediately
+		const float half = winSize.width / 2;
+		const float maxX = layer->currentMap->getMapSize().width * layer->currentMap->getTileSize().width - half;
+		const float baseX = MIN(MAX(playerPoint.x, half), maxX);
+		layer->_mapViewOffset.x = MIN(MAX(baseX + layer->_mapViewOffset.x, half), maxX) - baseX;
+		playerPoint.x = baseX + layer->_mapViewOffset.x;
+	}
 
         int x = MAX(playerPoint.x, winSize.width / 2);
-        int y = MAX(playerPoint.y, winSize.width / 2);
+	int y = MAX(playerPoint.y, winSize.height / 2);
         x = MIN(x, (layer->currentMap->getMapSize().width * layer->currentMap->getTileSize().width) - winSize.width / 2);
         y = MIN(y, (layer->currentMap->getMapSize().height * layer->currentMap->getTileSize().height) - winSize.height / 2);
         layer->setPosition(Vec2(winSize.width / 2, y) - Vec2(x, y));
@@ -1079,13 +1086,8 @@ void GameLayer::updateViewPoint(float dt)
 // ----------------------------------------------------------------------
 void GameLayer::addMapViewOffset(const Vec2 &delta)
 {
-        _mapViewOffset = _mapViewOffset + delta;
-
-        // Batasi biar kamera tidak 'terbang' terlalu jauh dari hero.
-        const float kMaxLookRange = winSize.width * 0.9f;
-        const float len = _mapViewOffset.getLength();
-        if (len > kMaxLookRange)
-                _mapViewOffset = _mapViewOffset * (kMaxLookRange / len);
+	// maps are one screen tall, so only horizontal panning applies
+	_mapViewOffset.x += delta.x;
 }
 
 void GameLayer::cancelMapViewOffset()

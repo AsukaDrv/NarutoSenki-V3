@@ -146,8 +146,8 @@ public final class LanDiscovery {
                             String json = new String(packet.getData(), 0, packet.getLength(), "UTF-8");
                             JSONObject room = new JSONObject(json);
                             if (!"ns3".equals(room.optString("game", ""))) continue;
-                            String ip = room.optString("host_ip", "");
-                            if (ip.isEmpty()) ip = packet.getAddress().getHostAddress();
+                            // the sender address is always reachable; the advertised one may be mobile data
+                            String ip = packet.getAddress().getHostAddress();
                             room.put("host_ip", ip);
                             room.put("last_seen", System.currentTimeMillis());
                             synchronized (sRooms) {

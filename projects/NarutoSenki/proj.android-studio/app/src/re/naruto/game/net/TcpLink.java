@@ -80,8 +80,10 @@ public final class TcpLink {
             @Override
             public void run() {
                 try {
-                    ServerSocket server = new ServerSocket(usePort);
+                    // SO_REUSEADDR must be set before binding, or re-hosting can fail
+                    ServerSocket server = new ServerSocket();
                     server.setReuseAddress(true);
+                    server.bind(new java.net.InetSocketAddress(usePort));
                     synchronized (TcpLink.class) { sServerSocket = server; }
 
                     JSONObject info = new JSONObject();
@@ -146,7 +148,8 @@ public final class TcpLink {
             @Override
             public void run() {
                 try {
-                    Socket socket = new Socket(hostAddr, usePort);
+                    Socket socket = new Socket();
+                    socket.connect(new java.net.InetSocketAddress(hostAddr, usePort), 5000);
                     ClientConn conn = new ClientConn(socket);
                     synchronized (TcpLink.class) { sClientSideConn = conn; }
                     JSONObject info = new JSONObject();
@@ -254,6 +257,11 @@ public final class TcpLink {
                 sClientSideConn = null;
             }
         }
+    }
+
+    /** True only when another device is actually connected. */
+    public static synchronized boolean hasPeer() {
+        return sClientSideConn != null || !sServerClients.isEmpty();
     }
 
     public static synchronized boolean isActive() {
