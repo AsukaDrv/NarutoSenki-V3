@@ -112,7 +112,7 @@ void KTools::encode(string &str, int radomKey)
 
 void KTools::decode(string &str)
 {
-	// sel kosong (mis. hero tidak ada di database) tidak punya byte kunci
+	// an empty cell (e.g. hero missing from the database) has no key byte
 	if (str.empty())
 		return;
 
@@ -169,8 +169,8 @@ void KTools::initTableInDB()
 		}
 	}
 
-	// Ambil nama hero yang sudah tersimpan, supaya hero baru dari update
-	// ikut ditambahkan ke database lama (rekor & menang/kalah bisa disimpan).
+	// Load the saved hero names so heroes added by an update are also inserted
+	// into an existing database (needed to save their records and win/loss).
 	std::vector<string> savedNames;
 	char **names = nullptr;
 	int nameRows = 0;
@@ -572,7 +572,7 @@ int KTools::readCoinFromSQL()
 
 const char *KTools::readRecordTimeFromSQL(const char *heroName)
 {
-	// buffer statis: pointer tetap valid sampai dipanggil lagi (dipakai binding Lua)
+	// static buffer: the pointer stays valid until the next call (used by the Lua binding)
 	static string recordTime;
 	recordTime = readSQLite("CharRecord", "name", heroName, "column3");
 	return recordTime.c_str();

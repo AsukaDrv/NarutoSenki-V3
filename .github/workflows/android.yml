@@ -1,0 +1,37 @@
+name: Build Android APK
+
+on:
+  push:
+    branches: [implement-network, main, master]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: android-actions/setup-android@v3
+
+      - name: Install SDK and NDK
+        run: sdkmanager "platforms;android-35" "build-tools;35.0.0" "ndk;27.2.12479018"
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Build release APK
+        working-directory: projects/NarutoSenki/proj.android-studio
+        run: ./gradlew :narutosenki:assembleRelease --stacktrace
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: narutosenki-apk
+          path: projects/NarutoSenki/proj.android-studio/app/build/outputs/apk/**/*.apk
+          if-no-files-found: error

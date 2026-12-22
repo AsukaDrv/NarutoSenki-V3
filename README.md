@@ -1,24 +1,52 @@
-# Naruto Senki - V2
+# Naruto Senki V3
 
 ![logo](Doc/images/naruto-senki-v2.png)
 
-## Documentation
+[![Build Android APK](https://github.com/AsukaDrv/NarutoSenki-V3/actions/workflows/android.yml/badge.svg)](https://github.com/AsukaDrv/NarutoSenki-V3/actions/workflows/android.yml)
 
-English (includes **Linux, Windows, Android, macOS** build steps): **[Doc/README.md](Doc/README.md)**
+A 2D MOBA-style fan game built with cocos2d-x 2.2.6, C++ and Lua.
 
-[简体中文](Doc/README_ZH.md)
+## Features
+
+- Game modes: 1v1, 3v3, 4v4, Boss, Clone, Deathmatch, Random Deathmatch and Hardcore
+- Local multiplayer on Android over Wi-Fi LAN, hotspot or Bluetooth, plus online play through a WebSocket relay
+- Lua mod system for custom heroes and modes (`projects/NarutoSenki/mods`)
+- Android 7.0+ (arm64-v8a and armeabi-v7a), targeting Android 15 with 16 KB page size support
 
 ## Download
 
-Click here 👉 [Google Drive](https://drive.google.com/drive/folders/1addvZRBvPBGDJtiLdzMWgd6C_qiVS3Lt?usp=sharing)
+- **Latest CI build:** open [Actions](https://github.com/AsukaDrv/NarutoSenki-V3/actions/workflows/android.yml), pick a successful run and download the `narutosenki-apk` artifact (GitHub sign-in required).
+- **V2 releases:** [Google Drive](https://drive.google.com/drive/folders/1addvZRBvPBGDJtiLdzMWgd6C_qiVS3Lt?usp=sharing) or [Lanzou](https://naruto-senki-re.lanzoui.com/b0a3dddad) (mainland China)
 
-### Special
+## Build for Android
 
-- **🇨🇳中国大陆**
-  - [蓝奏云](https://naruto-senki-re.lanzoui.com/b0a3dddad)
+Requirements: JDK 17, Android SDK 35 and NDK `27.2.12479018`.
 
-## Last of all
+```bash
+git clone https://github.com/AsukaDrv/NarutoSenki-V3.git
+cd NarutoSenki-V3/projects/NarutoSenki/proj.android-studio
+./gradlew :narutosenki:assembleRelease
+```
 
-I hope you guys have fun here :)
+The APK is written to `app/build/outputs/apk/release/`.
 
-**<font color=#D32F2F>M</font><font color=#FF5722>a</font><font color=#FFEB3B>d</font><font color=#8BC34A>e</font> <font color=#00BCD4>b</font><font color=#448AFF>y</font> <font color=#673AB7>R</font><font color=#FF4081>e</font>**
+Linux, Windows and macOS build steps are in [Doc/README.md](Doc/README.md).
+
+## Project layout
+
+| Path (under `projects/NarutoSenki`) | Contents |
+|---|---|
+| `Classes/` | C++ gameplay code |
+| `lua/` | UI and scripting |
+| `mods/` | Lua mods |
+| `Resources/` | Art, audio and maps |
+| `proj.*/` | Platform projects |
+
+## More documentation
+
+- [Changelog](Doc/CHANGELOG_V3.md) (Indonesian)
+- [Full guide](Doc/README.md) ([简体中文](Doc/README_ZH.md))
+
+## Credits
+
+Based on Naruto Senki by [Re](https://github.com/real-re/NarutoSenki-V2). This is an unofficial fan project; Naruto and its characters belong to their respective owners.

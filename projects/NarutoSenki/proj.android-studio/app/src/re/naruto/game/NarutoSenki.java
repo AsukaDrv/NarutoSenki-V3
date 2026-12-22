@@ -80,9 +80,9 @@ public class NarutoSenki extends Cocos2dxActivity {
         }
 
         /**
-         * Android 15+ selalu menggambar sampai ke notch/punch-hole, sehingga tombol
-         * di pinggir bisa tertutup. Beri jarak yang sama di kiri dan kanan supaya
-         * ukuran layar game tidak berubah saat HP dibalik 180 derajat.
+         * Android 15+ always draws into the notch/punch-hole, which can cover
+         * buttons near the edge. Pad left and right equally so the game surface
+         * keeps the same size when the phone is rotated 180 degrees.
          */
         private void applyCutoutPadding() {
                 if (Build.VERSION.SDK_INT < 28) {

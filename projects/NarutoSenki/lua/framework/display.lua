@@ -105,8 +105,8 @@ if CONFIG_SCREEN_AUTOSCALE then
     end
 
     if CONFIG_SCREEN_AUTOSCALE == "FIXED_HEIGHT" and w / h < CONFIG_SCREEN_WIDTH / CONFIG_SCREEN_HEIGHT then
-        -- layar lebih sempit dari desain (tablet, HP lipat): tampilkan utuh
-        -- dengan bar hitam supaya UI tidak terpotong / bertumpuk
+        -- screen narrower than the design (tablets, foldables): show the whole
+        -- design with black bars so the UI is not cropped or overlapping
         scale = scaleX
         resolutionPolicy = kResolutionShowAll
     elseif CONFIG_SCREEN_AUTOSCALE == "FIXED_WIDTH" then
