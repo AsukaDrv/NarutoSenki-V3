@@ -93,6 +93,7 @@ else
 end
 
 local scale, scaleX, scaleY
+local resolutionPolicy = kResolutionNoBorder
 
 if CONFIG_SCREEN_AUTOSCALE then
     if type(CONFIG_SCREEN_AUTOSCALE_CALLBACK) == "function" then
@@ -103,7 +104,12 @@ if CONFIG_SCREEN_AUTOSCALE then
         scaleX, scaleY = w / CONFIG_SCREEN_WIDTH, h / CONFIG_SCREEN_HEIGHT
     end
 
-    if CONFIG_SCREEN_AUTOSCALE == "FIXED_WIDTH" then
+    if CONFIG_SCREEN_AUTOSCALE == "FIXED_HEIGHT" and w / h < CONFIG_SCREEN_WIDTH / CONFIG_SCREEN_HEIGHT then
+        -- layar lebih sempit dari desain (tablet, HP lipat): tampilkan utuh
+        -- dengan bar hitam supaya UI tidak terpotong / bertumpuk
+        scale = scaleX
+        resolutionPolicy = kResolutionShowAll
+    elseif CONFIG_SCREEN_AUTOSCALE == "FIXED_WIDTH" then
         scale = scaleX
         CONFIG_SCREEN_HEIGHT = h / scale
     elseif CONFIG_SCREEN_AUTOSCALE == "FIXED_HEIGHT" then
@@ -114,7 +120,7 @@ if CONFIG_SCREEN_AUTOSCALE then
         printError(string.format("display - invalid CONFIG_SCREEN_AUTOSCALE \"%s\"", CONFIG_SCREEN_AUTOSCALE))
     end
 
-    glview:setDesignResolutionSize(CONFIG_SCREEN_WIDTH, CONFIG_SCREEN_HEIGHT, kResolutionNoBorder)
+    glview:setDesignResolutionSize(CONFIG_SCREEN_WIDTH, CONFIG_SCREEN_HEIGHT, resolutionPolicy)
 end
 
 local winSize = sharedDirector:getWinSize()

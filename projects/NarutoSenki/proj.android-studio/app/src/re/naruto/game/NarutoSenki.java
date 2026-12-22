@@ -76,6 +76,29 @@ public class NarutoSenki extends Cocos2dxActivity {
                 getWindow().setFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON,
                                 WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
                 applyImmersiveMode();
+                applyCutoutPadding();
+        }
+
+        /**
+         * Android 15+ selalu menggambar sampai ke notch/punch-hole, sehingga tombol
+         * di pinggir bisa tertutup. Beri jarak yang sama di kiri dan kanan supaya
+         * ukuran layar game tidak berubah saat HP dibalik 180 derajat.
+         */
+        private void applyCutoutPadding() {
+                if (Build.VERSION.SDK_INT < 28) {
+                        return;
+                }
+                final View content = findViewById(android.R.id.content);
+                content.setOnApplyWindowInsetsListener(new View.OnApplyWindowInsetsListener() {
+                        @Override
+                        public WindowInsets onApplyWindowInsets(View v, WindowInsets insets) {
+                                android.view.DisplayCutout cutout = insets.getDisplayCutout();
+                                int side = cutout == null ? 0
+                                                : Math.max(cutout.getSafeInsetLeft(), cutout.getSafeInsetRight());
+                                v.setPadding(side, 0, side, 0);
+                                return insets;
+                        }
+                });
         }
 
         /**
