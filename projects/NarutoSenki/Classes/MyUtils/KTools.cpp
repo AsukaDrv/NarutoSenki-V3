@@ -1,6 +1,9 @@
 #include "KTools.h"
 #include "MyUtils/CMD5Checksum.h"
 #include "Utils/Cocos2dxHelper.hpp"
+
+#include <algorithm>
+#include <vector>
 #if (CC_TARGET_PLATFORM == CC_PLATFORM_ANDROID)
 #include "../../../cocos2dx/platform/android/jni/JniHelper.h"
 #endif
@@ -109,6 +112,10 @@ void KTools::encode(string &str, int radomKey)
 
 void KTools::decode(string &str)
 {
+	// sel kosong (mis. hero tidak ada di database) tidak punya byte kunci
+	if (str.empty())
+		return;
+
 	size_t num = str.length() - 1;
 	int key = str[num];
 	str = str.substr(0, num);
@@ -162,16 +169,32 @@ void KTools::initTableInDB()
 		}
 	}
 
-	bool isExisted_;
+	// Ambil nama hero yang sudah tersimpan, supaya hero baru dari update
+	// ikut ditambahkan ke database lama (rekor & menang/kalah bisa disimpan).
+	std::vector<string> savedNames;
+	char **names = nullptr;
+	int nameRows = 0;
+	int nameCols = 0;
+	if (sqlite3_get_table(pDB, "select name from CharRecord", &names, &nameRows, &nameCols, nullptr) != SQLITE_OK)
+	{
+		sqlite3_close(pDB);
+		return;
+	}
+	for (int i = 1; i <= nameRows; i++)
+	{
+		string saved = names[i] ? names[i] : "";
+		decode(saved);
+		savedNames.push_back(saved);
+	}
+	sqlite3_free_table(names);
 
-	sql = "select count(*) from  CharRecord";
-	sqlite3_exec(pDB, sql.c_str(), isExisted, &isExisted_, &errorMsg);
-
-	if (!isExisted_)
 	{
 		for (size_t i = 0; i < kHeroNum; i++)
 		{
 			string name = kHeroList[i];
+			if (std::find(savedNames.begin(), savedNames.end(), name) != savedNames.end())
+				continue;
+
 			int key = rand() % 50 + 40;
 			encode(name, key);
 
@@ -214,23 +237,29 @@ void KTools::initColumeInDB()
 		return;
 	}
 
-	char **result2;
+	char **result2 = nullptr;
 	int row = 0;
 	int column = 0;
 
 	string sql = "select coin from GameRecord";
-	sqlite3_get_table(pDB, sql.c_str(), &result2, &row, &column, nullptr);
-	string str2 = result2[1];
-	decode(str2);
-
-	string str3 = "uuuuu<";
-	decode(str3);
-	if (to_int(str2.c_str()) > to_int(str3.c_str()))
+	const int rc = sqlite3_get_table(pDB, sql.c_str(), &result2, &row, &column, nullptr);
+	if (rc == SQLITE_OK && result2 != nullptr && row >= 1 && column >= 1 && result2[column] != nullptr)
 	{
-		auto coin = "uuuuu<";
-		sql = format("update GameRecord set coin='{}'", coin);
-		sqlite3_exec(pDB, sql.c_str(), nullptr, nullptr, &errorMsg);
+		string str2 = result2[column];
+		decode(str2);
+
+		string str3 = "uuuuu<";
+		decode(str3);
+		if (to_int(str2.c_str()) > to_int(str3.c_str()))
+		{
+			auto coin = "uuuuu<";
+			sql = format("update GameRecord set coin='{}'", coin);
+			sqlite3_exec(pDB, sql.c_str(), nullptr, nullptr, &errorMsg);
+			sqlite3_free(errorMsg);
+		}
 	}
+	sqlite3_free_table(result2);
+	sqlite3_close(pDB);
 }
 
 void KTools::prepareFileOGG(const string &listName, bool unload /* =false */)
@@ -295,28 +324,21 @@ sqlite3 *KTools::prepareTableInDB()
 
 bool KTools::saveToSQLite(const char *table /* ="GameRecord"*/, const char *column /* =nullptr */, const char *value /* =nullptr */, bool isBuy /*= false */)
 {
+	if (table == nullptr || column == nullptr || value == nullptr)
+		return false;
+
 	sqlite3 *pDB = prepareTableInDB();
-	char *errorMsg = nullptr;
-	if (pDB != nullptr)
-	{
-		int key = rand() % 60 + 40;
-		string coin = value;
-		encode(coin, key);
+	if (pDB == nullptr)
+		return false;
 
-		string sql = format("update {} set {}='{}'", table, column, coin);
-		sqlite3_exec(pDB, sql.c_str(), nullptr, nullptr, &errorMsg);
+	int key = rand() % 60 + 40;
+	string coin = value;
+	encode(coin, key);
 
-		if (errorMsg != nullptr)
-		{
-			sqlite3_close(pDB);
-			return false;
-		}
-
-		return true;
-	}
-
+	string sql = format("update {} set {}='{}'", table, column, coin);
+	const int rc = sqlite3_exec(pDB, sql.c_str(), nullptr, nullptr, nullptr);
 	sqlite3_close(pDB);
-	return false;
+	return rc == SQLITE_OK;
 }
 
 string KTools::readFromSQLite(const char *table /* ="GameRecord" */, const char *column /* =nullptr */, const char *value /* =nullptr */)
@@ -528,8 +550,8 @@ void KTools::saveSQLite(const char *table, const char *relatedColumn, const char
 
 int KTools::readWinNumFromSQL(const char *heroName)
 {
-	auto winNum = readSQLite("CharRecord", "name", heroName, "column1").c_str();
-	return to_int(winNum);
+	const string winNum = readSQLite("CharRecord", "name", heroName, "column1");
+	return to_int(winNum.c_str());
 }
 
 int KTools::readLoseNumFromSQL(const char *heroName)
@@ -550,8 +572,10 @@ int KTools::readCoinFromSQL()
 
 const char *KTools::readRecordTimeFromSQL(const char *heroName)
 {
-	auto recordTime = readSQLite("CharRecord", "name", heroName, "column3").c_str();
-	return recordTime;
+	// buffer statis: pointer tetap valid sampai dipanggil lagi (dipakai binding Lua)
+	static string recordTime;
+	recordTime = readSQLite("CharRecord", "name", heroName, "column3");
+	return recordTime.c_str();
 }
 
 string KTools::encodeData(string data)
